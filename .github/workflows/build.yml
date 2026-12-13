@@ -39,6 +39,8 @@ jobs:
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
+    concurrency:
+      group: release
     permissions:
       contents: write
     steps:
@@ -58,7 +60,7 @@ jobs:
           last=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
           suffix=$(echo "$last" | sed 's/^v[0-9.]*//') # -alpha
           tag="v$(tr -d '[:space:]' < VERSION)$suffix"
-          draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null || true)
+          draft=$(gh release list --json tagName,isDraft --jq ".[] | select(.tagName == \"$tag\") | .isDraft")
           if [ "$draft" = false ]; then
             echo "$tag is already released."
           elif [ "$draft" = true ]; then
