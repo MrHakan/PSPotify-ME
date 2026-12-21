@@ -32,13 +32,12 @@ jobs:
           if-no-files-found: error
 
   release:
-    # A push to master with a VERSION that has no release yet publishes it as
-    # the latest release (not a pre-release), with this build's PSPotify-ME.zip
-    # and the commits since the last release as notes. The tag keeps the last
-    # release's suffix (-alpha). A draft already made for that VERSION gets
-    # this build and is published the same way, notes included. A release
-    # made with this workflow's token doesn't start site.yml, so the job starts
-    # the site rebuild itself, the same way site.yml's republish job does.
+    # A push to master with a VERSION that has no release yet publishes it,
+    # with this build's PSPotify-ME.zip and the commits since the last release
+    # as notes. A draft already made for that VERSION gets this build and is
+    # published as it is, notes included. A release made with this workflow's
+    # token doesn't start site.yml, so the job starts the site rebuild itself,
+    # the same way site.yml's republish job does.
     needs: build
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
@@ -70,10 +69,10 @@ jobs:
             exit 0
           elif [ "$draft" = true ]; then
             gh release upload "$tag" dist/PSPotify-ME.zip --clobber
-            gh release edit "$tag" --target "$GITHUB_SHA" --draft=false --prerelease=false --latest
+            gh release edit "$tag" --target "$GITHUB_SHA" --draft=false
           else
             git log --no-merges --format='- %s' ${last:+"$last..HEAD"} > notes.md
-            gh release create "$tag" dist/PSPotify-ME.zip --latest --target "$GITHUB_SHA" \
+            gh release create "$tag" dist/PSPotify-ME.zip ${suffix:+--prerelease} --target "$GITHUB_SHA" \
               --title "PSPotify ME $tag" --notes-file notes.md
           fi
           gh workflow run site.yml --ref master
